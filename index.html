@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+<title>AGENT 096 - PoC 04</title>
+
+<style>
+body {
+  background: #103719;
+  color: #FFF8E9;
+  font-family: Arial, sans-serif;
+  padding: 24px;
+}
+h1 {
+  color: #FFBD21;
+}
+button {
+  background: #FFBD21;
+  color: #101510;
+  border: 0;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 6px 0;
+  font-size: 16px;
+  font-weight: bold;
+  width: 100%;
+  max-width: 400px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+}
+pre {
+  background: #101510;
+  padding: 16px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  min-height: 100px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>AGENT 096</h1>
+<h2>PoC 04 - The Missing Link</h2>
+<p>Cross-Origin Communication Test</p>
+
+<button onclick="testGet()" id="getBtn">
+  TEST 01 - GET CONNECTION
+</button>
+
+<br>
+
+<button onclick="testPost()" id="postBtn">
+  TEST 02 - POST TRANSACTION
+</button>
+
+<br>
+
+<button onclick="testPost()" id="retryBtn">
+  TEST 03 - RETRY SAME ID
+</button>
+
+<pre id="log">READY FOR TEST</pre>
+
+<p>SYNTHETIC TEST ONLY</p>
+
+<script>
+
+var API =
+"https://script.google.com/macros/s/AKfycbxtloGr1yFcDVkmBsbkBE9jwd19ZFsR5MMwB2ttKMy3Kp_M2i-tCJuYBblz9XkWXOE5/exec";
+
+var KEY = "AGENT096_POC04_TEST";
+
+var eventData = null;
+
+function log(message) {
+  document.getElementById("log")
+    .textContent = message;
+}
+
+function busy(value) {
+  document.getElementById("getBtn").disabled = value;
+  document.getElementById("postBtn").disabled = value;
+  document.getElementById("retryBtn").disabled = value;
+}
+
+function getEvent() {
+  if (eventData) {
+    return eventData;
+  }
+
+  var saved = localStorage.getItem(KEY);
+
+  if (saved) {
+    eventData = JSON.parse(saved);
+    return eventData;
+  }
+
+  var suffix = Date.now().toString(36) + "-" +
+    Math.random().toString(36).slice(2, 12);
+
+  eventData = {
+    id: "TEST04-" + suffix,
+    shift: "SHIFT04-" + suffix,
+    type: "OPEN",
+    timestamp: new Date().toISOString(),
+    method: "",
+    items: [],
+    amount: 0
+  };
+
+  localStorage.setItem(
+    KEY,
+    JSON.stringify(eventData)
+  );
+
+  return eventData;
+}
+
+async function testGet() {
+  busy(true);
+  log("CONNECTING TO BACKEND...");
+
+  try {
+    var response = await fetch(API, {
+      method: "GET",
+      mode: "cors",
+      credentials: "omit",
+      redirect: "follow"
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    var data = await response.json();
+
+    if (data.ok !== true ||
+        data.version !== "POC04") {
+      throw new Error("INVALID RESPONSE");
+    }
+
+    log("GET PASS\n\n" +
+      JSON.stringify(data, null, 2));
+
+  } catch (err) {
+    log("GET FAILED\n\n" + err.message);
+  } finally {
+    busy(false);
+  }
+}
+
+async function testPost() {
+  busy(true);
+  log("SENDING SYNTHETIC TRANSACTION...");
+
+  try {
+    var payload = getEvent();
+
+    var response = await fetch(API, {
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      redirect: "follow",
+      headers: {
+        "Content-Type": "text/plain"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    var data = await response.json();
+
+    if (data.ok !== true ||
+        data.id !== payload.id) {
+      throw new Error(
+        data.error || "INVALID ACKNOWLEDGEMENT"
+      );
+    }
+
+    log(
+      "POST ACKNOWLEDGED\n\n" +
+      JSON.stringify(data, null, 2)
+    );
+
+  } catch (err) {
+    log(
+      "POST NOT ACKNOWLEDGED\n\n" +
+      err.message +
+      "\n\nRecord may already exist." +
+      "\nRetry will use the same ID."
+    );
+  } finally {
+    busy(false);
+  }
+}
+
+</script>
+</body>
+</html>
