@@ -1,0 +1,14 @@
+
+{
+  "name": "AGENT 096 - Integrated Offline POS",
+  "short_name": "AGENT 096",
+  "description": "PoC 04 - The Missing Link",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#FFF8E9",
+  "theme_color": "#103719",
+  "lang": "en"
+}
