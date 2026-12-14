@@ -3,207 +3,683 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
-      content="width=device-width, initial-scale=1">
-<title>AGENT 096 - PoC 04</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#103719">
+<link rel="manifest" href="./manifest.json">
+<title>AGENT 096 - Integrated POS</title>
 
 <style>
+* { box-sizing: border-box; }
+
 body {
-  background: #103719;
-  color: #FFF8E9;
-  font-family: Arial, sans-serif;
-  padding: 24px;
-}
-h1 {
-  color: #FFBD21;
-}
-button {
-  background: #FFBD21;
+  margin: 0;
+  background: #FFF8E9;
   color: #101510;
-  border: 0;
-  border-radius: 8px;
-  padding: 16px;
-  margin: 6px 0;
-  font-size: 16px;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #103719;
+  color: white;
+  padding: 14px 20px;
+}
+
+h1 {
+  margin: 0;
+  color: #FFBD21;
+  font-size: 26px;
+}
+
+header p {
+  margin: 5px 0 0;
+  font-size: 14px;
+}
+
+#network {
+  background: #FFBD21;
+  padding: 12px;
   font-weight: bold;
-  width: 100%;
-  max-width: 400px;
+  text-align: center;
+}
+
+.layout {
+  display: flex;
+  padding: 12px;
+}
+
+.products {
+  flex: 1;
+  padding-right: 12px;
+}
+
+.ticket {
+  width: 40%;
+  background: white;
+  border: 2px solid #103719;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+button {
+  border: 0;
+  border-radius: 7px;
+  padding: 14px;
+  font-size: 17px;
+  font-weight: bold;
   cursor: pointer;
 }
+
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
+  cursor: default;
 }
-pre {
+
+.product {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  background: #103719;
+  color: white;
+  min-height: 65px;
+}
+
+.action {
+  width: 100%;
+  margin-top: 8px;
+  background: #FFBD21;
+  color: #101510;
+}
+
+.payment {
+  display: flex;
+  margin-top: 10px;
+}
+
+.payment button {
+  flex: 1;
+  margin: 3px;
+}
+
+.cash {
+  background: #103719;
+  color: white;
+}
+
+.qr {
+  background: #FFBD21;
+}
+
+.clear {
+  background: #DDDDDD;
+}
+
+#order {
+  min-height: 85px;
+  white-space: pre-line;
+  line-height: 1.6;
+}
+
+#total {
+  font-size: 30px;
+  font-weight: bold;
+  text-align: right;
+  padding: 10px 0;
+}
+
+#summary {
+  background: #E5EBDD;
+  padding: 12px;
+  line-height: 1.6;
+  font-weight: bold;
+}
+
+#message {
   background: #101510;
-  padding: 16px;
-  border-radius: 8px;
-  white-space: pre-wrap;
+  color: #FFBD21;
+  padding: 12px;
+  min-height: 44px;
   overflow-wrap: break-word;
-  min-height: 100px;
+}
+
+#offlineEngine {
+  padding: 10px;
+  text-align: center;
+  font-weight: bold;
+}
+
+footer {
+  background: #103719;
+  color: white;
+  padding: 10px;
+  text-align: center;
+  font-size: 12px;
+}
+
+@media(max-width: 550px) {
+  .layout { display: block; }
+  .products { padding-right: 0; }
+  .ticket { width: 100%; }
 }
 </style>
 </head>
 
 <body>
 
-<h1>AGENT 096</h1>
-<h2>PoC 04 - The Missing Link</h2>
-<p>Cross-Origin Communication Test</p>
+<header>
+  <h1>AGENT 096</h1>
+  <p>PoC 04 - Integrated Offline POS</p>
+</header>
 
-<button onclick="testGet()" id="getBtn">
-  TEST 01 - GET CONNECTION
-</button>
+<div id="network">INITIALIZING...</div>
 
-<br>
+<div class="layout">
 
-<button onclick="testPost()" id="postBtn">
-  TEST 02 - POST TRANSACTION
-</button>
+  <div class="products">
 
-<br>
+    <button class="product" id="p0"
+      onclick="addProduct(0)">
+      WAFFLE - RM3.00
+    </button>
 
-<button onclick="testPost()" id="retryBtn">
-  TEST 03 - RETRY SAME ID
-</button>
+    <button class="product" id="p1"
+      onclick="addProduct(1)">
+      BURGER - RM3.00
+    </button>
 
-<pre id="log">READY FOR TEST</pre>
+    <button class="product" id="p2"
+      onclick="addProduct(2)">
+      POP ICE - RM2.00
+    </button>
 
-<p>SYNTHETIC TEST ONLY</p>
+    <button class="action" id="shiftBtn"
+      onclick="toggleShift()">
+      OPEN SHIFT
+    </button>
+
+    <button class="action" id="syncBtn"
+      onclick="sync()">
+      SYNC NOW
+    </button>
+
+  </div>
+
+  <div class="ticket">
+
+    <h3>ORDER TICKET</h3>
+
+    <div id="order">No items</div>
+    <div id="total">RM0.00</div>
+
+    <div class="payment">
+
+      <button class="cash" id="cashBtn"
+        onclick="pay('CASH')">
+        CASH
+      </button>
+
+      <button class="qr" id="qrBtn"
+        onclick="pay('QR')">
+        QR
+      </button>
+
+      <button class="clear" id="clearBtn"
+        onclick="clearOrder()">
+        CLEAR
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<div id="summary"></div>
+<div id="message">STARTING POS...</div>
+<div id="offlineEngine">OFFLINE ENGINE CHECKING...</div>
+
+<footer>
+  AGENT 096 | SYNTHETIC TEST ONLY | POC 04
+</footer>
 
 <script>
 
 var API =
 "https://script.google.com/macros/s/AKfycbxtloGr1yFcDVkmBsbkBE9jwd19ZFsR5MMwB2ttKMy3Kp_M2i-tCJuYBblz9XkWXOE5/exec";
 
-var KEY = "AGENT096_POC04_TEST";
+var KEY = "AGENT096_POC04_POS_V1";
 
-var eventData = null;
+var names = ["Waffle", "Burger", "Pop Ice"];
+var prices = [300, 300, 200];
 
-function log(message) {
-  document.getElementById("log")
-    .textContent = message;
+var storageOK = true;
+var syncing = false;
+var engineReady = false;
+
+var state = {
+  shift: "",
+  qty: [0, 0, 0],
+  records: [],
+  queue: []
+};
+
+function el(id) {
+  return document.getElementById(id);
 }
 
-function busy(value) {
-  document.getElementById("getBtn").disabled = value;
-  document.getElementById("postBtn").disabled = value;
-  document.getElementById("retryBtn").disabled = value;
+function message(text) {
+  el("message").textContent = text;
 }
 
-function getEvent() {
-  if (eventData) {
-    return eventData;
-  }
+function money(cents) {
+  return "RM" + (cents / 100).toFixed(2);
+}
 
-  var saved = localStorage.getItem(KEY);
-
-  if (saved) {
-    eventData = JSON.parse(saved);
-    return eventData;
-  }
-
-  var suffix = Date.now().toString(36) + "-" +
+function uid(prefix) {
+  return prefix + "-" +
+    Date.now().toString(36) + "-" +
     Math.random().toString(36).slice(2, 12);
-
-  eventData = {
-    id: "TEST04-" + suffix,
-    shift: "SHIFT04-" + suffix,
-    type: "OPEN",
-    timestamp: new Date().toISOString(),
-    method: "",
-    items: [],
-    amount: 0
-  };
-
-  localStorage.setItem(
-    KEY,
-    JSON.stringify(eventData)
-  );
-
-  return eventData;
 }
 
-async function testGet() {
-  busy(true);
-  log("CONNECTING TO BACKEND...");
+function cloneState() {
+  return JSON.parse(JSON.stringify(state));
+}
 
+function restore() {
   try {
-    var response = await fetch(API, {
-      method: "GET",
-      mode: "cors",
-      credentials: "omit",
-      redirect: "follow"
-    });
+    var saved = localStorage.getItem(KEY);
 
-    if (!response.ok) {
-      throw new Error("HTTP " + response.status);
+    if (saved !== null) {
+      var restored = JSON.parse(saved);
+
+      if (!restored ||
+          typeof restored.shift !== "string" ||
+          !Array.isArray(restored.qty) ||
+          restored.qty.length !== 3 ||
+          !Array.isArray(restored.records) ||
+          !Array.isArray(restored.queue)) {
+        throw new Error("INVALID LOCAL DATA");
+      }
+
+      state = restored;
+    } else {
+      localStorage.setItem(KEY, JSON.stringify(state));
     }
-
-    var data = await response.json();
-
-    if (data.ok !== true ||
-        data.version !== "POC04") {
-      throw new Error("INVALID RESPONSE");
-    }
-
-    log("GET PASS\n\n" +
-      JSON.stringify(data, null, 2));
 
   } catch (err) {
-    log("GET FAILED\n\n" + err.message);
-  } finally {
-    busy(false);
+    storageOK = false;
+    message("STORAGE ERROR - POS BLOCKED");
   }
 }
 
-async function testPost() {
-  busy(true);
-  log("SENDING SYNTHETIC TRANSACTION...");
+function save(next) {
+  if (!storageOK) return false;
 
   try {
-    var payload = getEvent();
+    localStorage.setItem(KEY, JSON.stringify(next));
+    state = next;
+    render();
+    return true;
 
-    var response = await fetch(API, {
-      method: "POST",
-      mode: "cors",
-      credentials: "omit",
-      redirect: "follow",
-      headers: {
-        "Content-Type": "text/plain"
-      },
-      body: JSON.stringify(payload)
-    });
+  } catch (err) {
+    storageOK = false;
+    render();
+    message("STORAGE ERROR - POS BLOCKED");
+    return false;
+  }
+}
 
-    if (!response.ok) {
-      throw new Error("HTTP " + response.status);
-    }
+function total() {
+  var result = 0;
 
-    var data = await response.json();
+  for (var i = 0; i < 3; i++) {
+    result += state.qty[i] * prices[i];
+  }
 
-    if (data.ok !== true ||
-        data.id !== payload.id) {
-      throw new Error(
-        data.error || "INVALID ACKNOWLEDGEMENT"
+  return result;
+}
+
+function render() {
+  var online = navigator.onLine;
+
+  el("network").textContent =
+    (online ? "ONLINE" : "OFFLINE") +
+    " | PENDING SYNC: " + state.queue.length +
+    " | STORAGE " + (storageOK ? "OK" : "ERROR") +
+    (syncing ? " | SYNCING..." : "");
+
+  var lines = [];
+
+  for (var i = 0; i < 3; i++) {
+    if (state.qty[i] > 0) {
+      lines.push(
+        names[i] + " x" + state.qty[i] +
+        " - " + money(state.qty[i] * prices[i])
       );
     }
+  }
 
-    log(
-      "POST ACKNOWLEDGED\n\n" +
-      JSON.stringify(data, null, 2)
-    );
+  el("order").textContent =
+    lines.length ? lines.join("\n") : "No items";
 
-  } catch (err) {
-    log(
-      "POST NOT ACKNOWLEDGED\n\n" +
-      err.message +
-      "\n\nRecord may already exist." +
-      "\nRetry will use the same ID."
-    );
-  } finally {
-    busy(false);
+  el("total").textContent = money(total());
+
+  el("shiftBtn").textContent =
+    state.shift ? "CLOSE SHIFT" : "OPEN SHIFT";
+
+  var count = 0;
+  var amount = 0;
+
+  state.records.forEach(function(record) {
+    if (record.type === "SALE") {
+      count++;
+      amount += record.amount;
+    }
+  });
+
+  el("summary").textContent =
+    "SHIFT: " + (state.shift ? "OPEN" : "CLOSED") +
+    " | LOCAL RECORDS: " + state.records.length +
+    " | LOCAL SALES: " + count +
+    " | " + money(amount);
+
+  var blocked = !storageOK || !engineReady;
+  var saleBlocked = blocked || !state.shift;
+
+  el("p0").disabled = saleBlocked;
+  el("p1").disabled = saleBlocked;
+  el("p2").disabled = saleBlocked;
+
+  el("cashBtn").disabled =
+    saleBlocked || total() === 0;
+
+  el("qrBtn").disabled =
+    saleBlocked || total() === 0;
+
+  el("clearBtn").disabled =
+    saleBlocked || total() === 0;
+
+  el("shiftBtn").disabled = blocked;
+
+  el("syncBtn").disabled =
+    !storageOK || syncing ||
+    !online || state.queue.length === 0;
+}
+
+function createEvent(type, shift, method, items, amount) {
+  return {
+    id: uid("TX04"),
+    shift: shift,
+    type: type,
+    timestamp: new Date().toISOString(),
+    method: method || "",
+    items: items || [],
+    amount: amount || 0
+  };
+}
+
+function appendEvent(next, event) {
+  next.records.push(event);
+  next.queue.push(event);
+}
+
+function addProduct(index) {
+  if (!storageOK || !engineReady || !state.shift) return;
+
+  var next = cloneState();
+
+  if (next.qty[index] >= 99) return;
+
+  next.qty[index]++;
+
+  if (save(next)) {
+    message("ORDER SAVED LOCALLY");
   }
 }
 
+function clearOrder() {
+  if (!storageOK || !engineReady || !state.shift) return;
+
+  var next = cloneState();
+  next.qty = [0, 0, 0];
+
+  if (save(next)) {
+    message("ORDER CLEARED");
+  }
+}
+
+function toggleShift() {
+  if (!storageOK || !engineReady) return;
+
+  var next = cloneState();
+  var event;
+
+  if (!next.shift) {
+
+    next.shift = uid("SHIFT04");
+
+    event = createEvent(
+      "OPEN", next.shift, "", [], 0
+    );
+
+  } else {
+
+    if (total() > 0) {
+      message("CLEAR OR PAY ORDER BEFORE CLOSING");
+      return;
+    }
+
+    event = createEvent(
+      "CLOSE", next.shift, "", [], 0
+    );
+
+    next.shift = "";
+  }
+
+  appendEvent(next, event);
+
+  if (save(next)) {
+    message(event.type + " SHIFT - SAVED LOCALLY");
+    sync();
+  }
+}
+
+function pay(method) {
+  if (!storageOK || !engineReady || !state.shift) return;
+
+  var amount = total();
+
+  if (amount <= 0) return;
+
+  var next = cloneState();
+
+  var event = createEvent(
+    "SALE",
+    next.shift,
+    method,
+    next.qty.slice(),
+    amount
+  );
+
+  appendEvent(next, event);
+  next.qty = [0, 0, 0];
+
+  if (save(next)) {
+    message("SALE SAVED LOCALLY - " + money(amount));
+    sync();
+  }
+}
+
+async function sync() {
+
+  if (syncing ||
+      !storageOK ||
+      !navigator.onLine ||
+      state.queue.length === 0) {
+    return;
+  }
+
+  syncing = true;
+  render();
+
+  try {
+
+    while (state.queue.length > 0 &&
+           navigator.onLine &&
+           storageOK) {
+
+      var event = state.queue[0];
+
+      var controller = new AbortController();
+
+      var timeout = setTimeout(function() {
+        controller.abort();
+      }, 20000);
+
+      var result;
+
+      try {
+
+        var response = await fetch(API, {
+          method: "POST",
+          mode: "cors",
+          credentials: "omit",
+          redirect: "follow",
+          headers: {
+            "Content-Type": "text/plain"
+          },
+          body: JSON.stringify(event),
+          signal: controller.signal
+        });
+
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+
+        result = await response.json();
+
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      if (result.ok !== true ||
+          result.id !== event.id) {
+
+        throw new Error(
+          result.error || "INVALID ACKNOWLEDGEMENT"
+        );
+      }
+
+      var next = cloneState();
+
+      if (!next.queue.length ||
+          next.queue[0].id !== event.id) {
+        throw new Error("QUEUE MISMATCH");
+      }
+
+      next.queue.shift();
+
+      if (!save(next)) {
+        throw new Error("LOCAL SAVE FAILED");
+      }
+    }
+
+    if (state.queue.length === 0) {
+      message("SYNC SUCCESS - PENDING: 0");
+    } else {
+      message("SYNC PAUSED - RECORDS RETAINED");
+    }
+
+  } catch (err) {
+
+    message(
+      "SYNC PENDING - " + err.message +
+      " | RECORDS RETAINED"
+    );
+
+  } finally {
+    syncing = false;
+    render();
+  }
+}
+
+function activateEngine() {
+  engineReady = true;
+  el("offlineEngine").textContent =
+    "OFFLINE ENGINE ACTIVE";
+  render();
+}
+
+function startOfflineEngine() {
+
+  if (!("serviceWorker" in navigator)) {
+    el("offlineEngine").textContent =
+      "SERVICE WORKER NOT SUPPORTED";
+    return;
+  }
+
+  navigator.serviceWorker.register("./sw.js")
+    .then(function() {
+      return navigator.serviceWorker.ready;
+    })
+    .then(function() {
+
+      if (navigator.serviceWorker.controller) {
+        activateEngine();
+      } else {
+        el("offlineEngine").textContent =
+          "OFFLINE ENGINE READY - RELOAD ONCE";
+      }
+
+    })
+    .catch(function(err) {
+
+      el("offlineEngine").textContent =
+        "OFFLINE ENGINE ERROR: " + err.message;
+
+    });
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener(
+    "controllerchange",
+    function() {
+      if (navigator.serviceWorker.controller) {
+        activateEngine();
+      }
+    }
+  );
+}
+
+window.addEventListener("online", function() {
+  render();
+  sync();
+});
+
+window.addEventListener("offline", function() {
+  render();
+  message("OFFLINE MODE - LOCAL STORAGE ACTIVE");
+});
+
+restore();
+render();
+
+if (storageOK) {
+  message("POS READY - LOCAL DATA RESTORED");
+}
+
+startOfflineEngine();
+
+setInterval(function() {
+  if (navigator.onLine &&
+      storageOK &&
+      state.queue.length > 0) {
+    sync();
+  }
+}, 15000);
+
+sync();
+
 </script>
+
 </body>
 </html>
